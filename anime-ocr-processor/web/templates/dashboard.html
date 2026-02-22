@@ -1,0 +1,498 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Anime OCR{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.css">
+<style>
+    .stat-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-6">
+            <i class="fas fa-chart-bar"></i> Dashboard
+        </h1>
+        <p class="text-muted">Real-time statistics and analytics</p>
+    </div>
+</div>
+
+<!-- Real-time Stats -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card border-0 bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Total Images</h6>
+                        <h2 id="totalImages" class="mb-0">0</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-images fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-0 bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Success Rate</h6>
+                        <h2 id="successRate" class="mb-0">0%</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-0 bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Avg Confidence</h6>
+                        <h2 id="avgConfidence" class="mb-0">0%</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-line fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-0 bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Processing Speed</h6>
+                        <h2 id="processingSpeed" class="mb-0">0/s</h2>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-bolt fa-2x opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie"></i> Top Anime Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="animeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-language"></i> Language Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="languageChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-history"></i> Recent Activity
+                </h5>
+                <button id="refreshBtn" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Time</th>
+                                <th>File Name</th>
+                                <th>Anime Name</th>
+                                <th>Confidence</th>
+                                <th>Language</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentActivity">
+                            <tr>
+                                <td colspan="6" class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-search"></i> Search Anime
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="input-group">
+                    <input type="text" id="searchInput" class="form-control" 
+                           placeholder="Search by anime name or text content...">
+                    <button id="searchBtn" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </div>
+                <div id="searchResults" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+$(document).ready(function() {
+    let animeChart = null;
+    let languageChart = null;
+    let updateInterval = null;
+    
+    // Initialize charts
+    function initCharts() {
+        const animeCtx = document.getElementById('animeChart').getContext('2d');
+        const languageCtx = document.getElementById('languageChart').getContext('2d');
+        
+        animeChart = new Chart(animeCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                        '#9966FF', '#FF9F40', '#8AC926', '#1982C4'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right'
+                    }
+                }
+            }
+        });
+        
+        languageChart = new Chart(languageCtx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Count',
+                    data: [],
+                    backgroundColor: '#36A2EB',
+                    borderColor: '#1E88E5',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Load dashboard data
+    async function loadDashboardData() {
+        try {
+            const response = await fetch('/api/statistics');
+            if (response.ok) {
+                const data = await response.json();
+                updateDashboard(data.statistics);
+            }
+        } catch (error) {
+            console.error('Error loading dashboard:', error);
+        }
+        
+        loadRecentActivity();
+    }
+    
+    // Update dashboard stats
+    function updateDashboard(stats) {
+        $('#totalImages').text(stats.total_images || 0);
+        $('#avgConfidence').text((stats.average_confidence * 100).toFixed(1) + '%');
+        
+        // Update charts
+        if (stats.top_anime && animeChart) {
+            animeChart.data.labels = stats.top_anime.slice(0, 8).map(a => a.name);
+            animeChart.data.datasets[0].data = stats.top_anime.slice(0, 8).map(a => a.count);
+            animeChart.update();
+        }
+        
+        // Update language chart (mock data - real implementation would come from API)
+        if (languageChart) {
+            const languages = ['English', 'Japanese', 'Korean', 'Russian', 'Turkish', 'Other'];
+            const languageData = [45, 30, 15, 5, 3, 2]; // Example data
+            
+            languageChart.data.labels = languages;
+            languageChart.data.datasets[0].data = languageData;
+            languageChart.update();
+        }
+    }
+    
+    // Load recent activity
+    async function loadRecentActivity() {
+        try {
+            const response = await fetch('/api/search?q=&limit=10');
+            if (response.ok) {
+                const data = await response.json();
+                updateRecentActivity(data.results);
+            }
+        } catch (error) {
+            console.error('Error loading activity:', error);
+        }
+    }
+    
+    function updateRecentActivity(activities) {
+        const tbody = $('#recentActivity');
+        tbody.empty();
+        
+        if (!activities || activities.length === 0) {
+            tbody.html(`
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        No recent activity found
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+        
+        activities.forEach(activity => {
+            const time = new Date(activity.created_at).toLocaleTimeString();
+            const confidenceClass = activity.confidence_score > 0.7 ? 'bg-success' :
+                                  activity.confidence_score > 0.4 ? 'bg-warning' : 'bg-danger';
+            
+            tbody.append(`
+                <tr>
+                    <td>${time}</td>
+                    <td class="text-truncate" style="max-width: 200px;" title="${activity.file_name}">
+                        ${activity.file_name}
+                    </td>
+                    <td>${activity.anime_name || 'Unknown'}</td>
+                    <td>
+                        <span class="badge ${confidenceClass}">
+                            ${(activity.confidence_score * 100).toFixed(1)}%
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-info">
+                            ${activity.detected_language?.toUpperCase() || 'EN'}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-success">Completed</span>
+                    </td>
+                </tr>
+            `);
+        });
+    }
+    
+    // Search functionality
+    $('#searchBtn').on('click', async function() {
+        const query = $('#searchInput').val().trim();
+        if (query.length < 2) {
+            alert('Please enter at least 2 characters');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&limit=20`);
+            if (response.ok) {
+                const data = await response.json();
+                displaySearchResults(data);
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+        }
+    });
+    
+    $('#searchInput').on('keypress', function(e) {
+        if (e.which === 13) {
+            $('#searchBtn').click();
+        }
+    });
+    
+    function displaySearchResults(data) {
+        const container = $('#searchResults');
+        
+        if (!data.results || data.results.length === 0) {
+            container.html(`
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> No results found for "${data.query}"
+                </div>
+            `);
+            return;
+        }
+        
+        let html = `
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> Found ${data.total} results for "${data.query}"
+            </div>
+            
+            <div class="row g-3">
+        `;
+        
+        data.results.forEach(result => {
+            html += `
+                <div class="col-md-6">
+                    <div class="card border">
+                        <div class="card-body">
+                            <h6 class="card-title">${result.anime_name || 'Unknown Anime'}</h6>
+                            <p class="card-text small text-muted mb-2">
+                                <i class="fas fa-file"></i> ${result.file_name}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge ${result.confidence_score > 0.7 ? 'bg-success' : 'bg-warning'}">
+                                    ${(result.confidence_score * 100).toFixed(1)}% confidence
+                                </span>
+                                <small class="text-muted">
+                                    ${new Date(result.created_at).toLocaleDateString()}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += `
+            </div>
+            
+            ${data.total_pages > 1 ? `
+                <nav class="mt-3">
+                    <ul class="pagination justify-content-center">
+                        ${Array.from({length: Math.min(5, data.total_pages)}, (_, i) => i + 1).map(page => `
+                            <li class="page-item ${data.page === page ? 'active' : ''}">
+                                <a class="page-link" href="#" data-page="${page}">${page}</a>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </nav>
+            ` : ''}
+        `;
+        
+        container.html(html);
+        
+        // Pagination click
+        container.on('click', '.page-link', function(e) {
+            e.preventDefault();
+            const page = $(this).data('page');
+            // Implement pagination
+        });
+    }
+    
+    // Real-time updates
+    function startRealTimeUpdates() {
+        updateInterval = setInterval(async () => {
+            try {
+                const response = await fetch('/api/realtime');
+                if (response.ok) {
+                    const data = await response.json();
+                    updateRealTimeStats(data.monitoring);
+                }
+            } catch (error) {
+                console.error('Real-time update error:', error);
+            }
+        }, 5000); // Update every 5 seconds
+    }
+    
+    function updateRealTimeStats(monitoring) {
+        if (monitoring.success_rate) {
+            $('#successRate').text(monitoring.success_rate.toFixed(1) + '%');
+        }
+        
+        // Calculate processing speed (example)
+        const speed = Math.round(monitoring.processed_count / (Date.now() / 1000 - 3600)); // Last hour
+        $('#processingSpeed').text(speed + '/s');
+    }
+    
+    // Refresh button
+    $('#refreshBtn').on('click', function() {
+        $(this).find('i').addClass('fa-spin');
+        loadDashboardData();
+        setTimeout(() => {
+            $(this).find('i').removeClass('fa-spin');
+        }, 1000);
+    });
+    
+    // Initialize
+    initCharts();
+    loadDashboardData();
+    startRealTimeUpdates();
+    
+    // Cleanup on page unload
+    $(window).on('beforeunload', function() {
+        if (updateInterval) {
+            clearInterval(updateInterval);
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Images - Anime OCR{% endblock %}
+
+{% block extra_css %}
+<style>
+    .upload-area {
+        border: 3px dashed #6c757d;
+        border-radius: 15px;
+        padding: 50px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        background-color: #f8f9fa;
+    }
+    .upload-area:hover, .upload-area.dragover {
+        border-color: #0d6efd;
+        background-color: #e7f1ff;
+    }
+    .file-preview {
+        max-width: 100px;
+        max-height: 100px;
+        object-fit: cover;
+        border-radius: 5px;
+        margin: 5px;
+    }
+    .progress-bar {
+        transition: width 0.3s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-lg">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-cloud-upload-alt"></i> Upload Anime Images
+                </h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <!-- Upload Area -->
+                <div id="uploadArea" class="upload-area mb-4">
+                    <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
+                    <h5>Drag & Drop Images Here</h5>
+                    <p class="text-muted">or click to browse files</p>
+                    <p class="text-muted small">
+                        Supported formats: PNG, JPG, JPEG, BMP, TIFF, WEBP, GIF<br>
+                        Max file size: 50MB
+                    </p>
+                    <input type="file" id="fileInput" class="d-none" multiple accept=".png,.jpg,.jpeg,.bmp,.tiff,.webp,.gif">
+                </div>
+                
+                <!-- Selected Files -->
+                <div id="fileList" class="mb-4 d-none">
+                    <h5>Selected Files</h5>
+                    <div id="selectedFiles" class="row g-2"></div>
+                </div>
+                
+                <!-- Processing Options -->
+                <div class="mb-4">
+                    <h5>Processing Options</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="extractAnime" checked>
+                                <label class="form-check-label" for="extractAnime">
+                                    Extract Anime Information
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="detectLanguage" checked>
+                                <label class="form-check-label" for="detectLanguage">
+                                    Auto Detect Language
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="saveToDB" checked>
+                                <label class="form-check-label" for="saveToDB">
+                                    Save to Database
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="generateReport" checked>
+                                <label class="form-check-label" for="generateReport">
+                                    Generate Report
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div id="progressSection" class="mb-4 d-none">
+                    <h5>Processing Progress</h5>
+                    <div class="progress" style="height: 25px;">
+                        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 0%">0%</div>
+                    </div>
+                    <div id="progressText" class="mt-2 text-center"></div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button id="clearBtn" class="btn btn-outline-secondary me-md-2" disabled>
+                        <i class="fas fa-trash"></i> Clear All
+                    </button>
+                    <button id="processBtn" class="btn btn-primary" disabled>
+                        <i class="fas fa-play"></i> Process Images
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="resultsSection" class="card border-0 shadow-lg mt-4 d-none">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-check-circle"></i> Processing Results
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div id="resultsContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    let selectedFiles = [];
+    let uploadArea = $('#uploadArea');
+    let fileInput = $('#fileInput');
+    let fileList = $('#fileList');
+    let selectedFilesDiv = $('#selectedFiles');
+    let clearBtn = $('#clearBtn');
+    let processBtn = $('#processBtn');
+    let progressSection = $('#progressSection');
+    let progressBar = $('#progressBar');
+    let progressText = $('#progressText');
+    let resultsSection = $('#resultsSection');
+    let resultsContent = $('#resultsContent');
+    
+    // Drag and drop events
+    uploadArea.on('dragover', function(e) {
+        e.preventDefault();
+        uploadArea.addClass('dragover');
+    });
+    
+    uploadArea.on('dragleave', function() {
+        uploadArea.removeClass('dragover');
+    });
+    
+    uploadArea.on('drop', function(e) {
+        e.preventDefault();
+        uploadArea.removeClass('dragover');
+        handleFiles(e.originalEvent.dataTransfer.files);
+    });
+    
+    uploadArea.on('click', function() {
+        fileInput.click();
+    });
+    
+    fileInput.on('change', function() {
+        handleFiles(this.files);
+    });
+    
+    // Handle selected files
+    function handleFiles(files) {
+        for (let file of files) {
+            if (file.size > 50 * 1024 * 1024) {
+                alert(`File ${file.name} is too large (max 50MB)`);
+                continue;
+            }
+            
+            if (!isValidFileType(file.name)) {
+                alert(`File ${file.name} has unsupported format`);
+                continue;
+            }
+            
+            selectedFiles.push(file);
+            displayFile(file);
+        }
+        
+        updateUI();
+    }
+    
+    function isValidFileType(filename) {
+        const allowed = ['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'webp', 'gif'];
+        const ext = filename.split('.').pop().toLowerCase();
+        return allowed.includes(ext);
+    }
+    
+    function displayFile(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const fileDiv = $('<div class="col-6 col-sm-4 col-md-3"></div>');
+            const preview = file.type.startsWith('image/') ? 
+                `<img src="${e.target.result}" class="file-preview" alt="${file.name}">` :
+                `<i class="fas fa-file-image fa-3x text-muted"></i>`;
+            
+            fileDiv.html(`
+                <div class="card border">
+                    <div class="card-body text-center p-2">
+                        ${preview}
+                        <small class="d-block text-truncate mt-1" title="${file.name}">${file.name}</small>
+                        <small class="text-muted">${formatFileSize(file.size)}</small>
+                        <button class="btn btn-sm btn-outline-danger mt-2 btn-remove" data-name="${file.name}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            `);
+            
+            selectedFilesDiv.append(fileDiv);
+        };
+        reader.readAsDataURL(file);
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    // Remove file
+    selectedFilesDiv.on('click', '.btn-remove', function() {
+        const filename = $(this).data('name');
+        selectedFiles = selectedFiles.filter(f => f.name !== filename);
+        $(this).closest('.col-6').remove();
+        updateUI();
+    });
+    
+    // Clear all files
+    clearBtn.on('click', function() {
+        selectedFiles = [];
+        selectedFilesDiv.empty();
+        updateUI();
+    });
+    
+    // Update UI state
+    function updateUI() {
+        const hasFiles = selectedFiles.length > 0;
+        fileList.toggleClass('d-none', !hasFiles);
+        clearBtn.prop('disabled', !hasFiles);
+        processBtn.prop('disabled', !hasFiles);
+    }
+    
+    // Process files
+    processBtn.on('click', async function() {
+        const formData = new FormData();
+        selectedFiles.forEach(file => formData.append('files', file));
+        
+        // Add options
+        formData.append('extractAnime', $('#extractAnime').is(':checked'));
+        formData.append('detectLanguage', $('#detectLanguage').is(':checked'));
+        formData.append('saveToDB', $('#saveToDB').is(':checked'));
+        formData.append('generateReport', $('#generateReport').is(':checked'));
+        
+        // Show progress
+        progressSection.removeClass('d-none');
+        progressBar.css('width', '0%').text('0%');
+        progressText.text('Uploading files...');
+        
+        try {
+            // Upload files
+            const uploadResponse = await fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!uploadResponse.ok) {
+                throw new Error('Upload failed');
+            }
+            
+            const uploadData = await uploadResponse.json();
+            
+            // Process files
+            progressText.text('Processing images...');
+            
+            let processedCount = 0;
+            const totalFiles = uploadData.files.length;
+            
+            for (const file of uploadData.files) {
+                const response = await fetch('/api/process', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({image_path: file.path})
+                });
+                
+                if (response.ok) {
+                    processedCount++;
+                    const progress = Math.round((processedCount / totalFiles) * 100);
+                    progressBar.css('width', progress + '%').text(progress + '%');
+                    progressText.text(`Processed ${processedCount} of ${totalFiles} files`);
+                }
+            }
+            
+            // Show results
+            progressText.text('Processing complete!');
+            progressBar.removeClass('progress-bar-animated').addClass('bg-success');
+            
+            // Get statistics
+            const statsResponse = await fetch('/api/statistics');
+            if (statsResponse.ok) {
+                const stats = await statsResponse.json();
+                showResults(stats);
+            }
+            
+        } catch (error) {
+            progressBar.addClass('bg-danger');
+            progressText.text('Error: ' + error.message);
+        }
+    });
+    
+    function showResults(stats) {
+        resultsSection.removeClass('d-none');
+        
+        const html = `
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card border-0 bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h1 class="display-4">${stats.statistics.total_images || 0}</h1>
+                            <p class="mb-0">Total Images</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-success text-white">
+                        <div class="card-body text-center">
+                            <h1 class="display-4">${(stats.statistics.average_confidence * 100).toFixed(1)}%</h1>
+                            <p class="mb-0">Avg Confidence</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-info text-white">
+                        <div class="card-body text-center">
+                            <h1 class="display-4">${selectedFiles.length}</h1>
+                            <p class="mb-0">Processed Now</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h1 class="display-4">${stats.statistics.top_anime?.length || 0}</h1>
+                            <p class="mb-0">Unique Anime</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <h5>Export Options</h5>
+                <div class="d-grid gap-2 d-md-flex">
+                    <a href="/api/export/json" class="btn btn-outline-primary">
+                        <i class="fas fa-file-code"></i> Export as JSON
+                    </a>
+                    <a href="/api/export/csv" class="btn btn-outline-success">
+                        <i class="fas fa-file-csv"></i> Export as CSV
+                    </a>
+                    <button id="viewDetailsBtn" class="btn btn-outline-info">
+                        <i class="fas fa-list"></i> View Details
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        resultsContent.html(html);
+        
+        // Scroll to results
+        $('html, body').animate({
+            scrollTop: resultsSection.offset().top
+        }, 1000);
+    }
+    
+    // Initialize
+    updateUI();
+});
+</script>
+{% endblock %}

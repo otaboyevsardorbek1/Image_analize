@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  anime-ocr:
+    build: .
+    image: anime-ocr:latest
+    ports:
+      - "80:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASS}@postgres/anime_ocr
+      - DEBUG=False
+    volumes:
+      - uploads:/app/data/uploads
+      - outputs:/app/data/output
+    depends_on:
+      - postgres
+    restart: always
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - anime-ocr
+    restart: always
+
+volumes:
+  uploads:
+  outputs:
+  postgres_data:

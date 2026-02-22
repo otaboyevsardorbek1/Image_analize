@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Anime OCR Processor - Home{% endblock %}
+
+{% block content %}
+<div class="row align-items-center">
+    <div class="col-lg-6">
+        <h1 class="display-4 fw-bold mb-4">
+            <i class="fas fa-robot text-primary"></i> Anime OCR Processor
+        </h1>
+        <p class="lead mb-4">
+            Advanced Optical Character Recognition system specifically designed for detecting 
+            and extracting anime information from screenshots, social media posts, and images.
+        </p>
+        
+        <div class="row g-3 mb-5">
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="fas fa-language fa-3x text-primary mb-3"></i>
+                        <h5 class="card-title">Multi-Language Support</h5>
+                        <p class="card-text">Supports English, Japanese, Korean, Russian, Turkish, Arabic and more.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="fas fa-bolt fa-3x text-success mb-3"></i>
+                        <h5 class="card-title">Fast Processing</h5>
+                        <p class="card-text">Parallel processing of multiple images with high accuracy.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="d-grid gap-2 d-md-flex justify-content-md-start">
+            <a href="{{ url_for('upload') }}" class="btn btn-primary btn-lg px-4 me-md-2">
+                <i class="fas fa-upload"></i> Upload Images
+            </a>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-lg px-4">
+                <i class="fas fa-chart-bar"></i> View Dashboard
+            </a>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-lg">
+            <div class="card-body p-4">
+                <h4 class="card-title mb-4">
+                    <i class="fas fa-rocket"></i> Quick Start
+                </h4>
+                
+                <div class="mb-4">
+                    <h6><i class="fas fa-upload text-primary"></i> 1. Upload Images</h6>
+                    <p class="text-muted">Upload screenshots containing anime information.</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h6><i class="fas fa-cogs text-success"></i> 2. Automatic Processing</h6>
+                    <p class="text-muted">System will extract text and identify anime details.</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h6><i class="fas fa-chart-bar text-info"></i> 3. View Results</h6>
+                    <p class="text-muted">Analyze results with detailed statistics and reports.</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h6><i class="fas fa-download text-warning"></i> 4. Export Data</h6>
+                    <p class="text-muted">Export results as JSON, CSV, or HTML reports.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-12">
+        <h3 class="mb-4">Supported Anime Sources</h3>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="text-center p-3 border rounded">
+                    <i class="fab fa-youtube fa-2x text-danger mb-2"></i>
+                    <h6>YouTube</h6>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 border rounded">
+                    <i class="fab fa-twitter fa-2x text-info mb-2"></i>
+                    <h6>Twitter/X</h6>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 border rounded">
+                    <i class="fab fa-reddit fa-2x text-orange mb-2"></i>
+                    <h6>Reddit</h6>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center p-3 border rounded">
+                    <i class="fas fa-desktop fa-2x text-primary mb-2"></i>
+                    <h6>Screenshots</h6>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

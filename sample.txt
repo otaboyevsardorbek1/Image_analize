@@ -1,0 +1,48 @@
+anime-ocr-processor/
+├── 📁 config/
+│   └── settings.py           # Sozlamalar
+├── 📁 core/
+│   ├── __init__.py
+│   ├── image_processor.py    # Asosiy protsessor
+│   ├── ocr_engine.py        # OCR tizimi
+│   ├── anime_extractor.py   # Anime aniqlash
+│   └── database.py          # Ma'lumotlar bazasi
+├── 📁 utils/
+│   ├── __init__.py
+│   ├── preprocessor.py      # Rasm qayta ishlash
+│   ├── validators.py        # Tekshirishlar
+│   └── helpers.py           # Yordamchi funksiyalar
+├── 📁 web/
+│   ├── __init__.py
+│   ├── app.py               # Flask asosiy dastur
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── index.html
+│   │   ├── upload.html
+│   │   ├── results.html
+│   │   ├── dashboard.html
+│   │   └── api_docs.html
+│   └── static/
+│       ├── css/
+│       │   └── style.css
+│       ├── js/
+│       │   └── script.js
+│       └── images/
+├── 📁 scripts/
+│   ├── batch_processor.py   # Batch qayta ishlash
+│   └── monitor.py          # Monitoring
+├── 📁 tests/
+│   ├── __init__.py
+│   ├── test_ocr.py
+│   └── test_web.py
+├── 📁 data/
+│   ├── input/               # Kirish rasmlari
+│   └── output/              # Chiqish natijalari
+├── main.py                  # CLI interfeys
+├── web_interface.py         # Web server
+├── requirements.txt         # Kutubxonalar
+├── .env.example            # Muhit o'zgaruvchilari
+├── Dockerfile              # Docker konteyner
+├── docker-compose.yml      # Docker Compose
+├── README.md               # Hujjatlar
+└── anime_ocr_processor.log # Log fayli
